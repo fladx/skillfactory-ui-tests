@@ -30,6 +30,7 @@ public final class WikipediaAndroidTest {
     private static final String ARTICLE = "Moon";
     private static final String SECTION = "Names and etymology";
     private static final By HOME_SEARCH = id("search_text_view");
+    private static final By SEARCH_CARD = id("search_card");
     private static final By SEARCH_TAB = By.xpath(
             "//*[@resource-id='org.wikipedia:id/main_nav_bar']//*[@text='Search']");
     private static final By SEARCH_INPUT = By.xpath(
@@ -129,10 +130,16 @@ public final class WikipediaAndroidTest {
     }
 
     private void search(String query) {
-        waitForAny(HOME_SEARCH, SEARCH_TAB).element().click();
-        LocatedElement destination = waitForAny(SEARCH_INPUT, WIDGET_PROMPT_CLOSE);
-        if (WIDGET_PROMPT_CLOSE.equals(destination.locator())) {
-            destination.element().click();
+        waitForAny(SEARCH_CARD, HOME_SEARCH, SEARCH_TAB).element().click();
+        for (int step = 0; step < 3; step++) {
+            LocatedElement screen = waitForAny(SEARCH_INPUT, WIDGET_PROMPT_CLOSE, SEARCH_CARD);
+            if (SEARCH_INPUT.equals(screen.locator())) {
+                break;
+            }
+            screen.element().click();
+            if (SEARCH_CARD.equals(screen.locator())) {
+                break;
+            }
         }
         WebElement field = waitFor(SEARCH_INPUT);
         field.clear();
