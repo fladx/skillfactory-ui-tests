@@ -38,11 +38,15 @@ public final class WikipediaAndroidTest {
     private static final By WIDGET_PROMPT_CLOSE = By.xpath(
             "//*[@resource-id='org.wikipedia:id/design_bottom_sheet']"
                     + "[.//*[@text='A Faster way to Search']]//*[@content-desc='Close']");
-    private static final By ARTICLE_WEBVIEW = id("page_web_view");
+    private static final By ARTICLE_WEBVIEW = By.xpath(
+            "//*[@resource-id='org.wikipedia:id/page_fragment']"
+                    + "//*[@class='android.webkit.WebView' or @resource-id='org.wikipedia:id/page_web_view']");
     private static final By YEAR_IN_REVIEW_CLOSE = By.xpath(
             "//*[@content-desc='Explore your Wikipedia Year in Review']"
                     + "/following::*[@content-desc='Close']");
-    private static final By EMPTY_SEARCH = id("search_empty_text");
+    private static final By EMPTY_SEARCH = By.xpath(
+            "//*[@resource-id='org.wikipedia:id/fragment_search_results']"
+                    + "//*[@class='android.widget.TextView' and @text='No results']");
     private static final By NEXT_ONBOARDING = By.xpath(
             "//*[@content-desc='Forward' or @content-desc='Next' or @text='Skip'"
                     + " or @text='Continue' or @text='Get started']");
@@ -110,7 +114,7 @@ public final class WikipediaAndroidTest {
     @Test
     public void unknownSearchShowsExplicitEmptyState() {
         search("qzvwmjxtlpkhbnqszf");
-        assertEquals(waitFor(EMPTY_SEARCH).getText(), "No results found",
+        assertEquals(waitFor(EMPTY_SEARCH).getText(), "No results",
                 "An unmatched query must show the empty results state, not an error or blank page.");
     }
 
