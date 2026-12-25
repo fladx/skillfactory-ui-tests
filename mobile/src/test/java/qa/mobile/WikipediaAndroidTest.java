@@ -34,6 +34,9 @@ public final class WikipediaAndroidTest {
             "//*[@resource-id='org.wikipedia:id/main_nav_bar']//*[@text='Search']");
     private static final By SEARCH_INPUT = By.xpath(
             "//*[@resource-id='org.wikipedia:id/search_src_text' or @class='android.widget.EditText']");
+    private static final By WIDGET_PROMPT_CLOSE = By.xpath(
+            "//*[@resource-id='org.wikipedia:id/design_bottom_sheet']"
+                    + "[.//*[@text='A Faster way to Search']]//*[@content-desc='Close']");
     private static final By ARTICLE_WEBVIEW = id("page_web_view");
     private static final By EMPTY_SEARCH = id("search_empty_text");
     private static final By NEXT_ONBOARDING = By.xpath(
@@ -127,6 +130,10 @@ public final class WikipediaAndroidTest {
 
     private void search(String query) {
         waitForAny(HOME_SEARCH, SEARCH_TAB).element().click();
+        LocatedElement destination = waitForAny(SEARCH_INPUT, WIDGET_PROMPT_CLOSE);
+        if (WIDGET_PROMPT_CLOSE.equals(destination.locator())) {
+            destination.element().click();
+        }
         WebElement field = waitFor(SEARCH_INPUT);
         field.clear();
         field.sendKeys(query);
