@@ -39,6 +39,9 @@ public final class WikipediaAndroidTest {
             "//*[@resource-id='org.wikipedia:id/design_bottom_sheet']"
                     + "[.//*[@text='A Faster way to Search']]//*[@content-desc='Close']");
     private static final By ARTICLE_WEBVIEW = id("page_web_view");
+    private static final By YEAR_IN_REVIEW_CLOSE = By.xpath(
+            "//*[@content-desc='Explore your Wikipedia Year in Review']"
+                    + "/following::*[@content-desc='Close']");
     private static final By EMPTY_SEARCH = id("search_empty_text");
     private static final By NEXT_ONBOARDING = By.xpath(
             "//*[@content-desc='Forward' or @content-desc='Next' or @text='Skip'"
@@ -151,7 +154,11 @@ public final class WikipediaAndroidTest {
         By result = By.xpath("//*[@text='" + title + "' and not(@class='android.widget.EditText')"
                 + " and not(@resource-id='org.wikipedia:id/search_src_text')]");
         waitFor(result).click();
-        waitFor(ARTICLE_WEBVIEW);
+        LocatedElement opened = waitForAny(ARTICLE_WEBVIEW, YEAR_IN_REVIEW_CLOSE);
+        if (YEAR_IN_REVIEW_CLOSE.equals(opened.locator())) {
+            opened.element().click();
+            waitFor(ARTICLE_WEBVIEW);
+        }
     }
 
     private static By articleNode(String text) {
