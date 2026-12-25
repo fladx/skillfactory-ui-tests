@@ -30,7 +30,10 @@ public final class WikipediaAndroidTest {
     private static final String ARTICLE = "Moon";
     private static final String SECTION = "Names and etymology";
     private static final By HOME_SEARCH = id("search_text_view");
-    private static final By SEARCH_INPUT = id("search_src_text");
+    private static final By SEARCH_TAB = By.xpath(
+            "//*[@resource-id='org.wikipedia:id/main_nav_bar']//*[@text='Search']");
+    private static final By SEARCH_INPUT = By.xpath(
+            "//*[@resource-id='org.wikipedia:id/search_src_text' or @class='android.widget.EditText']");
     private static final By ARTICLE_WEBVIEW = id("page_web_view");
     private static final By EMPTY_SEARCH = id("search_empty_text");
     private static final By NEXT_ONBOARDING = By.xpath(
@@ -62,13 +65,13 @@ public final class WikipediaAndroidTest {
         String server = System.getenv().getOrDefault("APPIUM_URL", "http://127.0.0.1:4723");
         driver = new AndroidDriver(URI.create(server).toURL(), options);
         for (int step = 0; step < 5; step++) {
-            LocatedElement action = waitForAny(HOME_SEARCH, NEXT_ONBOARDING);
-            if (HOME_SEARCH.equals(action.locator())) {
+            LocatedElement action = waitForAny(HOME_SEARCH, SEARCH_TAB, NEXT_ONBOARDING);
+            if (!NEXT_ONBOARDING.equals(action.locator())) {
                 return;
             }
             action.element().click();
         }
-        waitFor(HOME_SEARCH);
+        waitForAny(HOME_SEARCH, SEARCH_TAB);
     }
 
     @Test
@@ -123,7 +126,7 @@ public final class WikipediaAndroidTest {
     }
 
     private void search(String query) {
-        waitFor(HOME_SEARCH).click();
+        waitForAny(HOME_SEARCH, SEARCH_TAB).element().click();
         WebElement field = waitFor(SEARCH_INPUT);
         field.clear();
         field.sendKeys(query);
