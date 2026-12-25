@@ -8,6 +8,7 @@ import org.testng.annotations.BeforeMethod;
 import org.testng.annotations.Test;
 
 import java.time.Duration;
+import java.util.Map;
 
 import static org.testng.Assert.assertEquals;
 import static org.testng.Assert.assertFalse;
@@ -20,7 +21,12 @@ public final class SauceDemoTest {
     @BeforeMethod
     public void openFreshBrowser() {
         var options = new ChromeOptions();
-        options.addArguments("--window-size=1280,960");
+        options.addArguments("--window-size=1280,960", "--disable-features=PasswordLeakDetection");
+        // SauceDemo uses a public test password; Chrome's password warning can cover app controls.
+        options.setExperimentalOption("prefs", Map.of(
+                "credentials_enable_service", false,
+                "profile.password_manager_enabled", false,
+                "profile.password_manager_leak_detection", false));
         if (Boolean.parseBoolean(System.getProperty("headless", "true"))) {
             options.addArguments("--headless=new");
         }

@@ -57,4 +57,4 @@ mvn -B -f web/pom.xml test
 
 ## Проверка сборки
 
-На чистой сборке с JDK 21 все четыре веб-теста прошли против SauceDemo в Chromium. Java-код мобильных тестов компилируется. Само прохождение Android-сценариев проверяется отдельно; успешная компиляция не означает пройденные UI-тесты.
+[На Android API 35 в GitHub Actions](https://github.com/fladx/skillfactory-ui-tests/actions/runs/51826024442/job/160223679431) прошли все три мобильных сценария, без пропусков. Свежие результаты Chrome и Android доступны в разделе [Actions](https://github.com/fladx/skillfactory-ui-tests/actions).
