@@ -17,8 +17,4 @@ final class CartPage extends Page {
         return text("item-quantity");
     }
 
-    CheckoutPage checkout() {
-        click("checkout");
-        return new CheckoutPage(driver);
-    }
 }

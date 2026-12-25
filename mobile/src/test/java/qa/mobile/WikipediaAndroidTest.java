@@ -8,7 +8,7 @@ import java.net.URI;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
-import java.util.Map;
+import java.util.List;
 import java.util.Optional;
 import org.openqa.selenium.By;
 import org.openqa.selenium.OutputType;
@@ -16,6 +16,8 @@ import org.openqa.selenium.Rectangle;
 import org.openqa.selenium.StaleElementReferenceException;
 import org.openqa.selenium.WebElement;
 import org.openqa.selenium.support.ui.WebDriverWait;
+import org.openqa.selenium.interactions.PointerInput;
+import org.openqa.selenium.interactions.Sequence;
 import org.testng.ITestResult;
 import org.testng.annotations.AfterMethod;
 import org.testng.annotations.BeforeMethod;
@@ -101,12 +103,17 @@ public final class WikipediaAndroidTest {
                 "The section must be below the initial article viewport to test scrolling.");
         for (int attempt = 0; attempt < 20 && !isInsideViewport(heading); attempt++) {
             Rectangle view = waitFor(ARTICLE_WEBVIEW).getRect();
-            int width = view.getWidth();
-            int height = view.getHeight();
-            driver.executeScript("mobile: swipeGesture", Map.of(
-                    "left", view.getX() + width / 6, "top", view.getY() + height / 5,
-                    "width", width * 2 / 3, "height", height * 3 / 5,
-                    "direction", "up", "percent", 0.75));
+            int x = view.getX() + view.getWidth() / 2;
+            int start = view.getY() + view.getHeight() * 2 / 3;
+            int end = view.getY() + view.getHeight() / 5;
+            var finger = new PointerInput(PointerInput.Kind.TOUCH, "finger");
+            var swipe = new Sequence(finger, 0);
+            var origin = PointerInput.Origin.viewport();
+            swipe.addAction(finger.createPointerMove(Duration.ZERO, origin, x, start));
+            swipe.addAction(finger.createPointerDown(PointerInput.MouseButton.LEFT.asArg()));
+            swipe.addAction(finger.createPointerMove(Duration.ofMillis(450), origin, x, end));
+            swipe.addAction(finger.createPointerUp(PointerInput.MouseButton.LEFT.asArg()));
+            driver.perform(List.of(swipe));
         }
         assertTrue(isInsideViewport(heading), "Expected visible article section: " + SECTION);
     }

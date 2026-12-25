@@ -80,14 +80,13 @@ public final class SauceDemoTest {
     }
 
     @Test
-    public void checkoutConfirmsOrderForSelectedBackpack() {
+    public void sortingByPriceReordersAllProductsFromLowestToHighest() {
         var inventory = login.loginAsDemoUser();
-        inventory.addBackpack();
-        var checkout = inventory.openCart().checkout();
-        checkout.enterDeliveryInformation();
-        assertEquals(checkout.itemName(), BACKPACK, "The same product should appear in the order");
-        checkout.finish();
-        assertEquals(checkout.confirmation(), "Thank you for your order!",
-                "Expected the order confirmation");
+        var original = inventory.prices();
+        var expected = original.stream().sorted().toList();
+        assertFalse(expected.equals(original), "The default order must differ from ascending price");
+        inventory.sortByAscendingPrice();
+        assertEquals(inventory.waitForPriceOrder(expected), expected,
+                "All original prices should appear in ascending order");
     }
 }
