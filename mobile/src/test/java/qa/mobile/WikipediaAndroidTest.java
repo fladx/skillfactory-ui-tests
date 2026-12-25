@@ -1,0 +1,206 @@
+package qa.mobile;
+
+import io.appium.java_client.AppiumBy;
+import io.appium.java_client.android.AndroidDriver;
+import io.appium.java_client.android.options.UiAutomator2Options;
+import java.io.IOException;
+import java.net.URI;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.Duration;
+import java.util.Map;
+import java.util.Optional;
+import org.openqa.selenium.By;
+import org.openqa.selenium.OutputType;
+import org.openqa.selenium.Rectangle;
+import org.openqa.selenium.StaleElementReferenceException;
+import org.openqa.selenium.WebElement;
+import org.openqa.selenium.support.ui.WebDriverWait;
+import org.testng.ITestResult;
+import org.testng.annotations.AfterMethod;
+import org.testng.annotations.BeforeMethod;
+import org.testng.annotations.Test;
+
+import static org.testng.Assert.assertEquals;
+import static org.testng.Assert.assertFalse;
+import static org.testng.Assert.assertTrue;
+
+public final class WikipediaAndroidTest {
+    private static final String PACKAGE = "org.wikipedia";
+    private static final String ARTICLE = "Moon";
+    private static final String SECTION = "Names and etymology";
+    private static final By HOME_SEARCH = id("search_text_view");
+    private static final By SEARCH_INPUT = id("search_src_text");
+    private static final By ARTICLE_WEBVIEW = id("page_web_view");
+    private static final By EMPTY_SEARCH = id("search_empty_text");
+    private static final By NEXT_ONBOARDING = By.xpath(
+            "//*[@content-desc='Forward' or @content-desc='Next' or @text='Skip'"
+                    + " or @text='Continue' or @text='Get started']");
+    private AndroidDriver driver;
+
+    @BeforeMethod
+    public void openCleanApp() throws Exception {
+        var options = new UiAutomator2Options()
+                .setDeviceName("Android")
+                .setAppPackage(PACKAGE)
+                .setAppActivity("org.wikipedia.main.MainActivity")
+                .setAppWaitActivity("org.wikipedia.*")
+                .setNoReset(false)
+                .setAutoGrantPermissions(true);
+        String serial = System.getenv("ANDROID_SERIAL");
+        if (serial != null && !serial.isBlank()) {
+            options.setUdid(serial);
+        }
+        String apk = System.getenv("WIKIPEDIA_APK");
+        if (apk != null && !apk.isBlank()) {
+            Path apkPath = Path.of(apk).toAbsolutePath();
+            if (!Files.isRegularFile(apkPath)) {
+                throw new IllegalArgumentException("WIKIPEDIA_APK does not exist: " + apkPath);
+            }
+            options.setApp(apkPath.toString());
+        }
+        String server = System.getenv().getOrDefault("APPIUM_URL", "http://127.0.0.1:4723");
+        driver = new AndroidDriver(URI.create(server).toURL(), options);
+        for (int step = 0; step < 5; step++) {
+            LocatedElement action = waitForAny(HOME_SEARCH, NEXT_ONBOARDING);
+            if (HOME_SEARCH.equals(action.locator())) {
+                return;
+            }
+            action.element().click();
+        }
+        waitFor(HOME_SEARCH);
+    }
+
+    @Test
+    public void searchOpensExactArticle() {
+        openArticle(ARTICLE);
+        assertTrue(waitFor(articleNode(ARTICLE)).isDisplayed(),
+                "The article heading must match the search result exactly.");
+    }
+
+    @Test
+    public void scrollRevealsSpecificArticleSection() {
+        openArticle(ARTICLE);
+        waitFor(articleNode(ARTICLE));
+        By heading = articleNode(SECTION);
+        assertFalse(isInsideViewport(heading),
+                "The section must be below the initial article viewport to test scrolling.");
+        for (int attempt = 0; attempt < 20 && !isInsideViewport(heading); attempt++) {
+            Rectangle view = waitFor(ARTICLE_WEBVIEW).getRect();
+            int width = view.getWidth();
+            int height = view.getHeight();
+            driver.executeScript("mobile: swipeGesture", Map.of(
+                    "left", view.getX() + width / 6, "top", view.getY() + height / 5,
+                    "width", width * 2 / 3, "height", height * 3 / 5,
+                    "direction", "up", "percent", 0.75));
+        }
+        assertTrue(isInsideViewport(heading), "Expected visible article section: " + SECTION);
+    }
+
+    @Test
+    public void unknownSearchShowsExplicitEmptyState() {
+        search("qzvwmjxtlpkhbnqszf");
+        assertEquals(waitFor(EMPTY_SEARCH).getText(), "No results found",
+                "An unmatched query must show the empty results state, not an error or blank page.");
+    }
+
+    @AfterMethod(alwaysRun = true)
+    public void quitAndCaptureFailure(ITestResult test) {
+        if (driver == null) {
+            return;
+        }
+        try {
+            if (!test.isSuccess()) {
+                saveEvidence(test.getMethod().getMethodName());
+            }
+        } finally {
+            try {
+                driver.quit();
+            } finally {
+                driver = null;
+            }
+        }
+    }
+
+    private void search(String query) {
+        waitFor(HOME_SEARCH).click();
+        WebElement field = waitFor(SEARCH_INPUT);
+        field.clear();
+        field.sendKeys(query);
+    }
+
+    private void openArticle(String title) {
+        search(title);
+        By result = By.xpath("//*[@text='" + title + "' and not(@class='android.widget.EditText')"
+                + " and not(@resource-id='org.wikipedia:id/search_src_text')]");
+        waitFor(result).click();
+        waitFor(ARTICLE_WEBVIEW);
+    }
+
+    private static By articleNode(String text) {
+        return By.xpath("//*[@resource-id='org.wikipedia:id/page_web_view'"
+                + " or @class='android.webkit.WebView']"
+                + "//*[@text='" + text + "' or @content-desc='" + text + "']");
+    }
+
+    private boolean isInsideViewport(By locator) {
+        Optional<WebElement> candidate = visible(locator);
+        if (candidate.isEmpty()) {
+            return false;
+        }
+        try {
+            Rectangle node = candidate.get().getRect();
+            Rectangle view = waitFor(ARTICLE_WEBVIEW).getRect();
+            return node.getHeight() > 0
+                    && node.getY() >= view.getY()
+                    && node.getY() < view.getY() + view.getHeight();
+        } catch (StaleElementReferenceException ignored) {
+            return false;
+        }
+    }
+
+    private WebElement waitFor(By locator) {
+        return waitForAny(locator).element();
+    }
+
+    private record LocatedElement(By locator, WebElement element) {}
+
+    private LocatedElement waitForAny(By... locators) {
+        return new WebDriverWait(driver, Duration.ofSeconds(35))
+                .withMessage(() -> "No visible Wikipedia element: " + java.util.Arrays.toString(locators))
+                .until(ignored -> {
+                    for (By locator : locators) {
+                        Optional<WebElement> match = visible(locator);
+                        if (match.isPresent()) {
+                            return new LocatedElement(locator, match.get());
+                        }
+                    }
+                    return null;
+                });
+    }
+
+    private Optional<WebElement> visible(By locator) {
+        return driver.findElements(locator).stream().filter(element -> {
+            try {
+                return element.isDisplayed();
+            } catch (StaleElementReferenceException ignored) {
+                return false;
+            }
+        }).findFirst();
+    }
+
+    private static By id(String resource) {
+        return AppiumBy.id(PACKAGE + ":id/" + resource);
+    }
+
+    private void saveEvidence(String testName) {
+        try {
+            Path evidence = Path.of("target", "mobile-evidence");
+            Files.createDirectories(evidence);
+            Files.write(evidence.resolve(testName + ".png"), driver.getScreenshotAs(OutputType.BYTES));
+            Files.writeString(evidence.resolve(testName + ".xml"), driver.getPageSource());
+        } catch (IOException | RuntimeException e) {
+            System.err.println("Could not capture Appium failure evidence: " + e.getMessage());
+        }
+    }
+}
